@@ -1,0 +1,22 @@
+# Secrets and credentials: never commit these
+.env
+*.env
+!.env.example
+*.key
+*.pem
+id_*
+*password*
+*.tgz
+*.sql
+*.sql.gz
+
+# Local data and backup repositories
+data/
+db/
+uploads/
+backups/
+restic*/
+
+# Editor and OS noise
+.DS_Store
+*.swp

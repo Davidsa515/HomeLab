@@ -1,0 +1,9 @@
+[Unit]
+Description=Homelab backup (stop stacks, restic snapshot, restart)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup.sh
+Nice=10
