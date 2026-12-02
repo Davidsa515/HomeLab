@@ -30,7 +30,7 @@ flowchart LR
 |---|---|
 | Machine | HP EliteDesk 800 G6 Mini (refurbished) |
 | Storage | 256 GB NVMe SSD |
-| CPU / RAM | _to add_ |
+| CPU / RAM | i5-9500T 6-Core | 16GB DDR4 Memory
 | OS | Debian 13 "Trixie", headless (no desktop environment) |
 
 ## What it runs
