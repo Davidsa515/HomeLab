@@ -1,0 +1,16 @@
+# Uptime Kuma: monitoring dashboard. Sanitized example.
+# Host networking lets it check the other apps on their localhost-only ports.
+# To keep it from widening exposure, the UI itself is pinned to 127.0.0.1 and
+# published to my devices over Tailscale HTTPS.
+# Data lives in ./data (not a Docker-managed volume) so the nightly backup includes it.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - UPTIME_KUMA_HOST=127.0.0.1
+      - UPTIME_KUMA_PORT=3001
+    volumes:
+      - ./data:/app/data

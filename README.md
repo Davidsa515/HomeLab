@@ -1,8 +1,8 @@
 # HomeLab
 
-A small, security-minded home server that I built and run to host my own private software, so I own my data instead of renting it, and to get hands-on practice with the things I work with professionally: Linux administration, network segmentation, container security, and backup and recovery.
+A small, security-minded home server that I built and run to host my own private software, so I own my data instead of renting it, and to get hands-on practice with the things I work with professionally: Linux administration, network segmentation, container security, monitoring, and backup and recovery.
 
-Everything here is reachable only over a private network. Nothing is exposed to the public internet.
+Nothing is exposed to the public internet. Apps are reachable only over a private network (Tailscale). The one service that also answers on my home network is DNS filtering, by design.
 
 ## Why I built it
 
@@ -17,8 +17,10 @@ flowchart LR
     subgraph tailnet["Private network (Tailscale)"]
         client["My desktop, laptop, phone"]
         server["Home server<br/>Debian 13 + Docker"]
-        client -->|"SSH (keys only) and web apps"| server
+        client -->|"SSH (keys only) and web apps over HTTPS"| server
+        server -->|"Alerts (self-hosted ntfy)"| client
     end
+    home["Devices that use it for DNS"] -->|"DNS queries only"| server
     server -->|"Nightly: stop apps, snapshot, restart"| repo[("Encrypted backup repo<br/>on the server")]
     repo -->|"Pulled when my desktop is awake"| desk[("Copy on my desktop")]
     desk -->|"Proton Drive CLI"| cloud[("Off-site copy<br/>Proton Drive")]
@@ -30,7 +32,8 @@ flowchart LR
 |---|---|
 | Machine | HP EliteDesk 800 G6 Mini (refurbished) |
 | Storage | 256 GB NVMe SSD |
-| CPU / RAM | i5-9500T 6-Core | 16GB DDR4 Memory
+| CPU | i5-9500T (6 cores) |
+| RAM | 16 GB DDR4 |
 | OS | Debian 13 "Trixie", headless (no desktop environment) |
 
 ## What it runs
@@ -40,17 +43,26 @@ flowchart LR
 | [AFFiNE](https://github.com/toeverything/AFFiNE) | Self-hosted notes and knowledge base | A private place for notes and documents, with the data on my own disk |
 | [Warracker](https://github.com/sassanix/Warracker) | Warranty and purchase tracker | Keeps receipts, prices, and warranty dates in one searchable place |
 | [SearXNG](https://github.com/searxng/searxng) | Private metasearch engine | Search without an account or profile tied to my queries |
+| [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device that uses it, and shows me what my network is asking for |
+| [ntfy](https://ntfy.sh) | Self-hosted push notifications | Alerts go to my phone without a third-party account, behind a login |
+| [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up and sends an alert when one isn't |
 | [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
 
-Each app runs in its own Docker Compose stack, with its database kept off the network.
+Each app runs in its own Docker Compose stack, with its database kept off the network. App ports are bound to localhost and published to my devices through Tailscale Serve, which provides HTTPS with real certificates. Sanitized example configs are in [`compose/`](compose/).
 
 ## Security approach
 
-- **No public exposure.** Services listen only on the private network address. The home network itself can't reach them.
+- **No public exposure.** Apps listen on localhost only and reach my devices through Tailscale. The only thing listening on my home network is DNS filtering, bound to a specific address, which is what lets home devices use it.
 - **Hardened remote access.** SSH uses keys only, with passwords and root login disabled, and it is allowed only over the private network interface.
-- **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it.
+- **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it. Because Docker publishes ports around the firewall, every port is bound to a specific address, and I check what is listening after each change.
+- **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
+- **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
 - **Secrets stay out of the repo.** Credentials live in untracked `.env` files and a password manager.
+
+## Monitoring and alerts
+
+Uptime Kuma checks every app each minute, plus a real DNS lookup against AdGuard Home, not just whether its web page loads. Checks retry a few times before alerting so a restart doesn't cause a false alarm. Alerts go through the self-hosted ntfy server to my phone, and I tested them by stopping an app and watching the alert and the recovery message arrive.
 
 ## Backups (3-2-1)
 
@@ -64,14 +76,19 @@ Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/)
 
 ## Lessons learned
 
-- **Docker bypasses the host firewall.** After setup, a check of the running containers showed one app listening on every network interface, even though the firewall was on. Docker writes its own rules for published ports. The fix was binding each port to the private network address, and I now verify listening ports after every change.
+- **Docker bypasses the host firewall.** After setup, a check of the running containers showed one app listening on every network interface, even though the firewall was on. Docker writes its own rules for published ports. The fix was binding each port to a specific address, and I now verify listening ports after every change.
 - **Config and data are separate.** Moving apps from my desktop to the server meant moving their data folders too, and stopping the apps first so the databases stayed intact.
 - **Make recovery boring.** Automating the backup, the restart, and the off-site copy means it works without me remembering to do it.
+- **Boot order matters.** After an unplanned restart, the DNS container failed to start because it tried to bind to the Tailscale address before that address existed. Docker now waits for the address before starting anything ([`scripts/server/`](scripts/server/)).
+- **Check what is actually answering.** My first DNS test looked fine, but the answers were coming from my VPN client, which overrides DNS, and not from my server. Reading the `SERVER:` line of a `dig` result settled it. Filtering only covers devices that really use it.
+- **Deny-by-default catches typos.** ntfy topic names are case-sensitive, and a mis-capitalized topic was refused with a 403, which confirmed the access rules were doing their job. Fixing the name fixed the alert.
+- **Containers inherit DNS settings at start.** After a restart, SearXNG came up unable to resolve names, and recreating the container restored it.
 
 ## Roadmap
 
-- AdGuard Home for network-wide DNS filtering
-- Failure alerts for the nightly backup
+- Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
+- Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
+- An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
 - Tighter access rules for the private network (tagged devices, least privilege)
 - Pinned container versions and a scheduled update routine
 - More self-hosted apps
@@ -80,6 +97,7 @@ Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/)
 
 ```
 README.md            this overview
-scripts/server/      nightly backup script and its systemd timer
+compose/             sanitized example Docker Compose files (AdGuard Home, ntfy, Uptime Kuma)
+scripts/server/      nightly backup script and timer, plus the Docker start-order fix
 scripts/desktop/     pull-and-upload script and its systemd timer
 ```

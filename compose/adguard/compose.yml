@@ -1,0 +1,20 @@
+# AdGuard Home: DNS filtering. Sanitized example.
+# DNS is bound to specific addresses instead of all interfaces, because Docker
+# publishes ports around the host firewall. Set the addresses in an untracked
+# .env file (see .env.example).
+services:
+  adguardhome:
+    image: adguard/adguardhome:latest
+    container_name: adguardhome
+    restart: unless-stopped
+    ports:
+      - "${TAILSCALE_IP}:53:53/tcp"
+      - "${TAILSCALE_IP}:53:53/udp"
+      - "${LAN_IP}:53:53/tcp"
+      - "${LAN_IP}:53:53/udp"
+      # Admin UI: localhost only, published to my devices over Tailscale HTTPS.
+      - "127.0.0.1:8081:80/tcp"
+      # First-run setup wizard (127.0.0.1:3000) is only published during setup.
+    volumes:
+      - ./work:/opt/adguardhome/work
+      - ./conf:/opt/adguardhome/conf
