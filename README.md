@@ -97,8 +97,7 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
 - Work through the Lynis findings by risk, then re-run the audit to show a before-and-after score
 - Install and tune `auditd` and fix the SSH findings, then re-run the CIS scan for a before-and-after score
-- Uptime Kuma monitors for the Wazuh dashboard and agent port, and Wazuh alerts sent to ntfy
-- Alert retention and file integrity monitoring on the desktop agent
+- Send Wazuh alerts to ntfy, and turn on file integrity monitoring on the desktop agent
 - Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
 - An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
 - Tighter access rules for the private network (tagged devices, least privilege)

@@ -46,7 +46,7 @@ The dashboard uses its own self-signed certificate internally, which is why Serv
 
 **Server (Debian).** Installed from Wazuh's apt repository, pinned to the manager's version, pointing at the manager's Tailscale address. It enrolls itself on first start. Afterwards the package is put on hold and the repository disabled, so a routine `apt upgrade` cannot move it ahead of the manager.
 
-**Desktop (Arch-based).** Wazuh publishes no Arch package, so this one is built from source with a community AUR package that fetches Wazuh's own release tarball. I read the build file first (source list, install steps, no install script) before building. Two edits to the shipped config: set the manager address, and add the systemd journal as a log source, because the default minimal config only reads one unused file and a journald-based system would otherwise report almost nothing. Add the package to `IgnorePkg` in `pacman.conf` so routine updates can't move it ahead of the manager.
+**Desktop (Arch-based).** Wazuh publishes no Arch package, so this one is built from source with a community AUR package that fetches Wazuh's own release tarball. I read the build file first (source list, install steps, no install script) before building. Two edits to the shipped config: set the manager address, and add the systemd journal as a log source, because the default minimal config only reads one unused file and a journald-based system would otherwise report almost nothing. Tested: running `sudo` on the desktop produced the matching event in the dashboard within a minute. Add the package to `IgnorePkg` in `pacman.conf` so routine updates can't move it ahead of the manager.
 
 ## What it found first
 
@@ -60,7 +60,7 @@ The plan is to add `auditd` and work through the SSH findings from the earlier L
 
 ## Retention
 
-To delete alerts after 30 days, create an Index State Management policy in the dashboard (Indexer management, Index Management, State management policies, JSON editor), then apply it to the existing `wazuh-alerts-*` index. The template line covers new daily indices automatically:
+Alerts are deleted after 30 days by an Index State Management policy, created in the dashboard (Indexer management, Index Management, State management policies, JSON editor), applied to the existing `wazuh-alerts-*` index. The template line covers new daily indices automatically:
 
 ```json
 {
@@ -89,6 +89,10 @@ To delete alerts after 30 days, create an Index State Management policy in the d
   }
 }
 ```
+
+## Monitoring the monitor
+
+Uptime Kuma watches the dashboard and the agent port, so a Wazuh outage sends the same ntfy alert as any other app.
 
 ## Known limitations
 
