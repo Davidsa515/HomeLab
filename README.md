@@ -34,10 +34,10 @@ flowchart LR
 
 | Service | What it is | Why I run it |
 |---|---|---|
-| [AFFiNE](https://github.com/toeverything/AFFiNE) | Self-hosted notes and knowledge base | A private place for notes and documents, with the data on my own disk |
+| [AFFiNE](https://github.com/toeverything/AFFiNE) | Self-hosted notes and knowledge base | A private and secure alternative to Notion, where the data is on my own disk |
 | [Warracker](https://github.com/sassanix/Warracker) | Warranty and purchase tracker | Keeps receipts, prices, and warranty dates in one searchable place |
 | [SearXNG](https://github.com/searxng/searxng) | Private metasearch engine | Search without an account or profile tied to my queries |
-| [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device that uses it, and shows me what my network is asking for |
+| [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device on the network, with a details dashboard |
 | [ntfy](https://ntfy.sh) | Self-hosted push notifications | Alerts go to my phone without a third-party account, behind a login |
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up and sends an alert when one isn't |
 | [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
