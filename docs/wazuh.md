@@ -94,6 +94,10 @@ Alerts are deleted after 30 days by an Index State Management policy, created in
 
 Uptime Kuma watches the dashboard and the agent port, so a Wazuh outage sends the same ntfy alert as any other app.
 
+## Disk footprint
+
+Within the first hours the manager's working folder (a Docker volume, `queue/`) grew to about 14 GB, almost all of it the vulnerability detection database (`queue/vd`, about 13 GB). That database is what lets Wazuh match installed package versions against known CVEs. Other users report several GB for the same folder, so plan for 15 to 20 GB. The indexer, where alerts live, stayed under 10 MB. Because it is a Docker volume it is not in the nightly backup, and the 30-day retention policy covers alerts only, not this. If the space is ever needed, the feature can be switched off in `config/wazuh_cluster/wazuh_manager.conf` by setting `enabled` to `no` inside its `vulnerability-detection` block.
+
 ## Known limitations
 
 - Agent enrollment uses no shared password (the default). The control is that port 1515 is only reachable from inside the tailnet. Adding an enrollment password and tighter Tailscale access rules is on the roadmap.

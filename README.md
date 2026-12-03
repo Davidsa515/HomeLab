@@ -89,6 +89,7 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - **Deny-by-default catches typos.** ntfy topic names are case-sensitive, and a mis-capitalized topic was refused with a 403, which confirmed the access rules were doing their job. Fixing the name fixed the alert.
 - **Vendor defaults are published credentials.** Wazuh's Docker deployment ships demo accounts with passwords that are in its public documentation. Changing them before the first start was simpler and safer than changing them on a running stack, and I deleted the demo users I didn't need.
 - **A first scan is a baseline, not an alarm.** The first CIS benchmark run scored the server at 45% and raised about 150 alerts. They were hardening gaps, mostly the audit daemon not being set up, not an intrusion. One failure looked wrong, so I checked it by hand and it was a false positive.
+- **Check disk after a new stack's first start.** Disk use jumped from 5% to 15% in an afternoon. Per-folder checks showed it was one Docker volume: Wazuh's vulnerability database, about 13 GB. Expected, not an incident, but worth knowing before it surprises me, and a reminder that Docker volumes are not in the backup.
 - **Agent and manager versions have an order.** An agent can match the manager or be older, never newer, so the agents are pinned and upgraded after the manager.
 - **Containers inherit DNS settings at start.** After a restart, SearXNG came up unable to resolve names, and recreating the container restored it.
 
