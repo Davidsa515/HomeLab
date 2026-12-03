@@ -9,10 +9,10 @@ Nothing is exposed to the public internet. Apps are reachable only over a privat
 ```mermaid
 flowchart LR
     subgraph tailnet["Private network (Tailscale)"]
-        client["My desktop, laptop, phone"]
+        client["My desktop,<br/>laptop, phone"]
         server["Home server<br/>Debian 13 + Docker"]
-        client -->|"SSH (keys only) and web apps over HTTPS"| server
-        server -->|"Alerts (self-hosted ntfy)"| client
+        client -->|"SSH (keys only)<br/>and web apps<br/>over HTTPS"| server
+        server -->|"Alerts<br/>(self-hosted ntfy)"| client
     end
     home["Devices that use it for DNS"] -->|"DNS queries only"| server
     server -->|"Nightly: stop apps, snapshot, restart"| repo[("Encrypted backup repo<br/>on the server")]
