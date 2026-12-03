@@ -51,7 +51,7 @@ Each app runs in its own Docker Compose stack, with its database kept off the ne
 - **Hardened remote access.** SSH uses keys only, with passwords and root login disabled, and it is allowed only over the private network interface.
 - **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it. Because Docker publishes ports around the firewall, every port is bound to a specific address, and I check what is listening after each change.
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
-- **Vendor phone-home turned off.** Grist's version checks and usage reporting are disabled in its configuration, and the log confirms telemetry is off. Its formula sandbox is enabled in the config as well.
+- **Vendor phone-home turned off.** Grist's version checks and usage reporting are disabled in its configuration, and the log confirms telemetry is off. Its formula sandbox is enabled and tested: a formula that tries to list the server's files comes back empty.
 - **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
 - **Measured, not assumed.** I audit the server with [Lynis](https://cisofy.com/lynis/), an open-source security auditing tool. The baseline hardening index was 66 out of 100, and I recorded it before changing anything so later fixes can be compared against it.
@@ -69,7 +69,7 @@ Backups run unattended, and I treat them as a real recovery plan:
 2. **On my desktop.** It pulls a copy over the private network whenever it is awake. It uses a dedicated read-only key that can only read the backup folder, so a compromised server could not reach my desktop or delete its copy.
 3. **Off-site.** The desktop uploads the same encrypted repo to Proton Drive.
 
-Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/).
+Restores are tested, not assumed. The first unattended run was checked end to end: the 3 AM snapshot on the server, the pull to my desktop, and the off-site copy each showed the same snapshots. The automation lives in [`scripts/`](scripts/).
 
 New apps are picked up automatically: the script backs up every app folder that has a Compose file, so adding an app doesn't mean remembering to add it to the backup.
 
@@ -78,7 +78,7 @@ New apps are picked up automatically: the script backs up every app folder that 
 Each app's data lives in a folder outside the container, so an update is only a new image: pull it, recreate the container, then check that the app loads and its monitor is green. I update right after a good nightly backup, so there is always a snapshot from before the change to roll back to. Pinning each app to an exact version, so an update is a deliberate edit and not whatever "latest" happens to be, is on the roadmap.
 
 ## Lessons learned
-instance-rlu808-relay.screenconnect.com 
+
 - **Docker bypasses the host firewall.** After setup, a check of the running containers showed one app listening on every network interface, even though the firewall was on. Docker writes its own rules for published ports. The fix was binding each port to a specific address, and I now verify listening ports after every change.
 - **Config and data are separate.** Moving apps from my desktop to the server meant moving their data folders too, and stopping the apps first so the databases stayed intact.
 - **Make recovery boring.** Automating the backup, the restart, and the off-site copy means it works without me remembering to do it.
