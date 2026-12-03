@@ -1,14 +1,8 @@
 # HomeLab
 
-A small, security-minded home server that I built and run to host my own private software, so I own my data instead of renting it, and to get hands-on practice with the things I work with professionally: Linux administration, network segmentation, container security, monitoring, and backup and recovery.
+A small, security-minded home server that I built and run to host my own private software and open source if possible.
 
-Nothing is exposed to the public internet. Apps are reachable only over a private network (Tailscale). The one service that also answers on my home network is DNS filtering, by design.
-
-## Why I built it
-
-- **Own my data.** Notes, purchase records, and search run on hardware I control instead of third-party services.
-- **Practice what I do for a living.** I work in cybersecurity. A homelab lets me apply hardening, least-privilege access, and recovery planning to a real system, where I make the decisions and live with the consequences.
-- **Document it like a real environment.** Writing down the decisions, the mistakes, and the fixes is part of the point.
+Nothing is exposed to the public internet. Apps are reachable only over a private network using Tailscale. The one service that also answers on my home network is DNS filtering.
 
 ## Architecture
 
@@ -84,7 +78,7 @@ New apps are picked up automatically: the script backs up every app folder that 
 Each app's data lives in a folder outside the container, so an update is only a new image: pull it, recreate the container, then check that the app loads and its monitor is green. I update right after a good nightly backup, so there is always a snapshot from before the change to roll back to. Pinning each app to an exact version, so an update is a deliberate edit and not whatever "latest" happens to be, is on the roadmap.
 
 ## Lessons learned
-
+instance-rlu808-relay.screenconnect.com 
 - **Docker bypasses the host firewall.** After setup, a check of the running containers showed one app listening on every network interface, even though the firewall was on. Docker writes its own rules for published ports. The fix was binding each port to a specific address, and I now verify listening ports after every change.
 - **Config and data are separate.** Moving apps from my desktop to the server meant moving their data folders too, and stopping the apps first so the databases stayed intact.
 - **Make recovery boring.** Automating the backup, the restart, and the off-site copy means it works without me remembering to do it.
