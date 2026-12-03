@@ -58,6 +58,7 @@ Each app runs in its own Docker Compose stack, with its database kept off the ne
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
 - **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
+- **Measured, not assumed.** I audit the server with [Lynis](https://cisofy.com/lynis/), an open-source security auditing tool. The baseline hardening index was 66 out of 100, and I recorded it before changing anything so later fixes can be compared against it.
 - **Secrets stay out of the repo.** Credentials live in untracked `.env` files and a password manager.
 
 ## Monitoring and alerts
@@ -87,6 +88,7 @@ Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/)
 ## Roadmap
 
 - Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
+- Work through the Lynis findings by risk, then re-run the audit to show a before-and-after score
 - Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
 - An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
 - Tighter access rules for the private network (tagged devices, least privilege)
