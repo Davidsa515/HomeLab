@@ -41,6 +41,7 @@ flowchart LR
 | [ntfy](https://ntfy.sh) | Self-hosted push notifications | Alerts go to my phone without a third-party account, behind a login |
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up and sends an alert when one isn't |
 | [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
+| [Wazuh](https://wazuh.com) | Open-source security monitoring (SIEM) | Collects security events from the server and my desktop, scores them against the CIS hardening benchmark, and turns raw logs into alerts. Details in [`docs/wazuh.md`](docs/wazuh.md) |
 | [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
 
 Each app runs in its own Docker Compose stack, with its database kept off the network. App ports are bound to localhost and published to my devices through Tailscale Serve, which provides HTTPS with real certificates. Sanitized example configs are in [`compose/`](compose/).
@@ -52,6 +53,7 @@ Each app runs in its own Docker Compose stack, with its database kept off the ne
 - **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it. Because Docker publishes ports around the firewall, every port is bound to a specific address, and I check what is listening after each change.
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
 - **Vendor phone-home turned off.** Grist's version checks and usage reporting are disabled in its configuration, and the log confirms telemetry is off. Its formula sandbox is enabled and tested: a formula that tries to list the server's files comes back empty.
+- **Host monitoring, with no default credentials.** Wazuh agents on the server and my desktop report to a manager that is reachable only over Tailscale. Its published demo passwords were replaced and its unused demo accounts deleted before the first start, and its ports are bound to specific addresses.
 - **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
 - **Measured, not assumed.** I audit the server with [Lynis](https://cisofy.com/lynis/), an open-source security auditing tool. The baseline hardening index was 66 out of 100, and I recorded it before changing anything so later fixes can be compared against it.
@@ -71,7 +73,7 @@ Backups run unattended, and I treat them as a real recovery plan:
 
 Restores are tested, not assumed. The first unattended run was checked end to end: the 3 AM snapshot on the server, the pull to my desktop, and the off-site copy each showed the same snapshots. The automation lives in [`scripts/`](scripts/).
 
-New apps are picked up automatically: the script backs up every app folder that has a Compose file, so adding an app doesn't mean remembering to add it to the backup.
+New apps are picked up automatically: the script backs up the whole app folder tree and stops and restarts every app that has a Compose file at the top of its folder, so adding an app doesn't mean remembering to add it to the backup. Wazuh's config and certificates ride along; its logs and indexed events live in Docker volumes outside that tree and are intentionally not backed up.
 
 ## Updating apps
 
@@ -85,12 +87,18 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - **Boot order matters.** After an unplanned restart, the DNS container failed to start because it tried to bind to the Tailscale address before that address existed. Docker now waits for the address before starting anything ([`scripts/server/`](scripts/server/)).
 - **Check what is actually answering.** My first DNS test looked fine, but the answers were coming from my VPN client, which overrides DNS, and not from my server. Reading the `SERVER:` line of a `dig` result settled it. Filtering only covers devices that really use it.
 - **Deny-by-default catches typos.** ntfy topic names are case-sensitive, and a mis-capitalized topic was refused with a 403, which confirmed the access rules were doing their job. Fixing the name fixed the alert.
+- **Vendor defaults are published credentials.** Wazuh's Docker deployment ships demo accounts with passwords that are in its public documentation. Changing them before the first start was simpler and safer than changing them on a running stack, and I deleted the demo users I didn't need.
+- **A first scan is a baseline, not an alarm.** The first CIS benchmark run scored the server at 45% and raised about 150 alerts. They were hardening gaps, mostly the audit daemon not being set up, not an intrusion. One failure looked wrong, so I checked it by hand and it was a false positive.
+- **Agent and manager versions have an order.** An agent can match the manager or be older, never newer, so the agents are pinned and upgraded after the manager.
 - **Containers inherit DNS settings at start.** After a restart, SearXNG came up unable to resolve names, and recreating the container restored it.
 
 ## Roadmap
 
 - Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
 - Work through the Lynis findings by risk, then re-run the audit to show a before-and-after score
+- Install and tune `auditd` and fix the SSH findings, then re-run the CIS scan for a before-and-after score
+- Uptime Kuma monitors for the Wazuh dashboard and agent port, and Wazuh alerts sent to ntfy
+- Alert retention and file integrity monitoring on the desktop agent
 - Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
 - An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
 - Tighter access rules for the private network (tagged devices, least privilege)
@@ -101,7 +109,8 @@ Each app's data lives in a folder outside the container, so an update is only a 
 
 ```
 README.md            this overview
+docs/                longer write-ups (Wazuh)
 compose/             sanitized example Docker Compose files (AdGuard Home, ntfy, Uptime Kuma, Grist)
-scripts/server/      nightly backup script and timer, plus the Docker start-order fix
+scripts/server/      nightly backup script and timer, the Docker start-order fix, and the Wazuh first-start hardening script
 scripts/desktop/     pull-and-upload script and its systemd timer
 ```
