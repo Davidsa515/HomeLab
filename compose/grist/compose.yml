@@ -1,0 +1,21 @@
+# Grist: self-hosted relational spreadsheet. Sanitized example.
+# Bound to localhost only; Tailscale Serve publishes it to my devices over HTTPS.
+# Secrets and the admin address come from an untracked .env file (see .env.example).
+services:
+  grist:
+    image: gristlabs/grist   # planned: pin to an exact version tag
+    container_name: grist
+    restart: unless-stopped
+    environment:
+      GRIST_DEFAULT_EMAIL: ${GRIST_DEFAULT_EMAIL}
+      GRIST_SESSION_SECRET: ${GRIST_SESSION_SECRET}
+      APP_HOME_URL: https://SERVER.TAILNET.ts.net:8447
+      # Run document formulas in a sandbox, isolated from other documents and the network.
+      GRIST_SANDBOX_FLAVOR: gvisor
+      # No version checks or usage reporting to the vendor.
+      GRIST_ALLOW_AUTOMATIC_VERSION_CHECKING: "false"
+      GRIST_TELEMETRY_LEVEL: "off"
+    ports:
+      - "127.0.0.1:8484:8484"
+    volumes:
+      - ./persist:/persist

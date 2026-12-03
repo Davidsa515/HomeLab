@@ -46,6 +46,7 @@ flowchart LR
 | [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device that uses it, and shows me what my network is asking for |
 | [ntfy](https://ntfy.sh) | Self-hosted push notifications | Alerts go to my phone without a third-party account, behind a login |
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up and sends an alert when one isn't |
+| [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
 | [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
 
 Each app runs in its own Docker Compose stack, with its database kept off the network. App ports are bound to localhost and published to my devices through Tailscale Serve, which provides HTTPS with real certificates. Sanitized example configs are in [`compose/`](compose/).
@@ -56,6 +57,7 @@ Each app runs in its own Docker Compose stack, with its database kept off the ne
 - **Hardened remote access.** SSH uses keys only, with passwords and root login disabled, and it is allowed only over the private network interface.
 - **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it. Because Docker publishes ports around the firewall, every port is bound to a specific address, and I check what is listening after each change.
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
+- **Vendor phone-home turned off.** Grist's version checks and usage reporting are disabled in its configuration, and the log confirms telemetry is off. Its formula sandbox is enabled in the config as well.
 - **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
 - **Measured, not assumed.** I audit the server with [Lynis](https://cisofy.com/lynis/), an open-source security auditing tool. The baseline hardening index was 66 out of 100, and I recorded it before changing anything so later fixes can be compared against it.
@@ -74,6 +76,12 @@ Backups run unattended, and I treat them as a real recovery plan:
 3. **Off-site.** The desktop uploads the same encrypted repo to Proton Drive.
 
 Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/).
+
+New apps are picked up automatically: the script backs up every app folder that has a Compose file, so adding an app doesn't mean remembering to add it to the backup.
+
+## Updating apps
+
+Each app's data lives in a folder outside the container, so an update is only a new image: pull it, recreate the container, then check that the app loads and its monitor is green. I update right after a good nightly backup, so there is always a snapshot from before the change to roll back to. Pinning each app to an exact version, so an update is a deliberate edit and not whatever "latest" happens to be, is on the roadmap.
 
 ## Lessons learned
 
@@ -99,7 +107,7 @@ Restores are tested, not assumed. The automation lives in [`scripts/`](scripts/)
 
 ```
 README.md            this overview
-compose/             sanitized example Docker Compose files (AdGuard Home, ntfy, Uptime Kuma)
+compose/             sanitized example Docker Compose files (AdGuard Home, ntfy, Uptime Kuma, Grist)
 scripts/server/      nightly backup script and timer, plus the Docker start-order fix
 scripts/desktop/     pull-and-upload script and its systemd timer
 ```
