@@ -24,7 +24,7 @@ flowchart LR
 
 | | |
 |---|---|
-| Machine | HP EliteDesk 800 G6 Mini (refurbished) |
+| Machine | HP ProDesk 600 G5 Desktop Mini (refurbished) |
 | Storage | 256 GB NVMe SSD |
 | CPU | i5-9500T (6 cores) |
 | RAM | 16 GB DDR4 |
